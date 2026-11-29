@@ -25,6 +25,10 @@ extern "C" {
     static bool particle_list_change_flag=true;
     static bool initial_particle_flag=false;
 
+    // id of the last particle added by new_particle; it never decreases, so
+    // the id of a removed particle is not handed out again
+    static PS::S64 last_particle_id=0;
+
     // common
 
     int initialize_code() {
@@ -35,6 +39,7 @@ extern "C" {
         char **argv=NULL;
 
         n_particle_in_interrupt_connected_cluster_glb = 0;
+        last_particle_id = 0;
 
         //No second MPI init
         //ptr->initialFDPS(argc,argv);
@@ -138,11 +143,10 @@ extern "C" {
         ptr->read_data_flag = true;
         
         PS::S64 id_offset = ptr->input_parameters.id_offset.value;
-        PS::S64 n_glb = ptr->stat.n_real_glb;
         PS::S64 n_loc = ptr->stat.n_real_loc;
 #ifdef INTERFACE_DEBUG
         assert(n_loc == ptr->system_soft.getNumberOfParticleLocal());
-        assert(n_glb == ptr->system_soft.getNumberOfParticleGlobal());
+        assert(ptr->stat.n_real_glb == ptr->system_soft.getNumberOfParticleGlobal());
 #endif
 
         if(ptr->my_rank==0) {
@@ -157,8 +161,10 @@ extern "C" {
             p.radius = radius;
 
             if (ptr->initial_parameters_flag) p.calcRSearch(ptr->input_parameters.dt_soft.value);
-            p.id = n_glb+1;
+            // not n_real_glb+1: after a removal that id may still be in use
+            p.id = last_particle_id+1;
             if (p.id>=id_offset) return -1;
+            last_particle_id = p.id;
             p.group_data.artificial.setParticleTypeToSingle();
 
             p.rank_org = ptr->my_rank;

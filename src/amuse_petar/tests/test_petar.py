@@ -121,3 +121,36 @@ class TestPetar(TestWithMPI):
         request.wait()
         self.assertEqual(p.x, particles.x)
         self.assertEqual(p.vx, particles.vx)
+
+    def test_removed_particle_id_not_reused(self):
+        # issue #1288: a particle added after a removal took the id of a
+        # live particle, so two AMUSE keys addressed the same PeTar particle
+        petar = Petar()
+        particles = new_plummer_model(10)
+        particles.mass = numpy.arange(1, 11) / 55.0 | nbody_system.mass
+        particles.radius = 0 | nbody_system.length
+        petar.particles.add_particles(particles)
+        petar.evolve_model(0.01 | nbody_system.time)
+
+        removed = particles[2:3]
+        petar.particles.remove_particles(removed)
+        particles.remove_particle(removed[0])
+        petar.evolve_model(0.02 | nbody_system.time)
+
+        new = datamodel.Particles(1)
+        new.mass = 0.5 | nbody_system.mass
+        new.position = [5, 5, 5] | nbody_system.length
+        new.velocity = [0, 0, 0] | nbody_system.speed
+        new.radius = 0 | nbody_system.length
+        particles.add_particles(new)
+        petar.particles.add_particles(new)
+        petar.evolve_model(0.03 | nbody_system.time)
+
+        index = petar.particles.get_all_indices_in_store()
+        self.assertEqual(len(set(index)), len(index))
+        self.assertEqual(petar.get_number_of_particles(), 10)
+        self.assertAlmostRelativeEqual(
+            numpy.sort(petar.particles.mass.value_in(nbody_system.mass)),
+            numpy.sort(particles.mass.value_in(nbody_system.mass)),
+        )
+        petar.stop()
