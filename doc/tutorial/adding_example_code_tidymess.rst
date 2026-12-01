@@ -393,44 +393,212 @@ code.
 
 Creating the Interfaces
 =======================
-With TIDYMESS compiled into AMUSE, we can begin creating the interface. An AMUSE community code is accessed
-through two interfaces: a Python interface and a native interface. The user only calls the Python interface
-(i.e. ``tidymess.evolve_model``). AMUSE handles this call and translates it into a call to the native interface.
-The native interface is written in the language of the community code (here C++) and either calls the code or
-accesses its data.
 
-The first step is writing the Python interface. Community codes are all unique and depend on diverse libraries
-and programming languages. To make them interchangeable, AMUSE defines standard interfaces: sets of interface
-functions that each code is mapped onto. Consequently, using any AMUSE code is standardized.
+With TIDYMESS compiled into AMUSE, we can begin creating the interfaces. An AMUSE community code is accessed
+through two interfaces:
 
-Our job is therefore to map the TIDYMESS functions onto the AMUSE interface functions. The amusifier already
-generated the required files: ``interface.py`` (Python interface) and ``interface.cc`` (native interface).
+- **Python interface** (``interface.py``): what the user calls, e.g. ``tidymess.evolve_model``.
+- **Native interface** (``interface.cc``): written in the language of the community code (here C++).
+  It calls the code or accesses its data.
 
+A user call is handled as follows:
+
+1. The user calls a method of the Python interface.
+2. AMUSE translates the call (arguments, units, particle sets) and sends it to the worker, a separate process
+   that is built from the native interface and the community code.
+3. The worker executes the matching native function, which calls the code or reads/writes its data.
+4. The return values travel back to the Python interface, and hence back to the user.
+
+The first step is writing the Python interface.
+
+Our job is therefore to map the TIDYMESS functions onto the AMUSE interface functions. The amusifier has already
+generated stubs for both files: ``interface.py`` (Python interface) and ``interface.cc`` (native interface).
 
 Defining the Python interface
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-The ``interface.py`` actually defines two classes: the high-level and low-level Python interfaces. The high-level
-interface is what the user interacts with when using the community code. This defines the methods, parameters,
-and properties of each community code, and defines how the ``amuse.datamodel.particles`` work within that code.
-The ``amusifer`` generates a minimal code stub for the ``interface.py``, which is enough to get us started.
-The process of defining our interface starts with figuring out what type of code we are adding to ``AMUSE``.
-``AMUSE`` has a set of predefined Python interfaces we can use to build our interface from.
+
+``interface.py`` defines two classes:
+
+- ``TidymessInterface``: declares the functions that exist in the native interface, with their argument and
+  return types. Works on plain numbers and arrays, without units. This is the bridge to the worker.
+- ``Tidymess``: the class the user instantiates. Wraps ``TidymessInterface`` and defines the methods, parameters
+  and properties of the code, the units, and how ``amuse.datamodel.particles`` map onto the code.
 
 
-+------------------------------------+---------------------------------------------------+
-| Interface:                         | Example codes:                                    |
-+------------------------------------+---------------------------------------------------+
-| ``GravitationalDynamicsInterface`` | N-body: ``Tidymess``, ``Ph4``, ``Huayno``, ``Fi`` |
-+------------------------------------+---------------------------------------------------+
-| ``HydrodynamicsInterface``         | Hydro: ``Capreole``                               |
-+------------------------------------+---------------------------------------------------+
-| ``MagnetoHydrodynamicsInterface``  | Magneto Hydro: ``Athena``                         |
-+------------------------------------+---------------------------------------------------+
-| ``StellarEvolutionInterface``      | Stellar: ``MESA``, ``EVtwin``, ``SeBa``           |
-+------------------------------------+---------------------------------------------------+
-| ``ChemicalEvolutionInterface``     | Chemistry: ``Krome``, ``Uclchem``, ``KromeSph``   |
-+------------------------------------+---------------------------------------------------+
+Choosing a standard interface
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-These interfaces define many
-of the required interface functions so that we don't have to.
-In this case, ``TIDYMESS`` is a N-Body code, and therefore falls under the
+Community codes are all unique and depend on diverse libraries and programming languages. To make them
+interchangeable, AMUSE defines *standard interfaces*: sets of interface functions that each code of a
+given type is mapped onto. This way, AMUSE users do not need to learn how to use each code, but rather only
+the AMUSE framework. It is our job to figure out how to map TIDYMESS to these interface methods.
+
+The first decision is which type of code is being added. AMUSE provides predefined standard interfaces to inherit from:
+
++--------------------------------------------------------------+---------------------------------------------------+
+| Interface:                                                   | Example codes:                                    |
++--------------------------------------------------------------+---------------------------------------------------+
+| :ref:`GravitationalDynamicsInterface <gravity_interface>`:   | N-body: ``Tidymess``, ``Ph4``, ``Huayno``, ``Fi`` |
++--------------------------------------------------------------+---------------------------------------------------+
+| :ref:`HydrodynamicsInterface <hydrodynamics_interface>`:     | Hydro: ``Capreole``                               |
++--------------------------------------------------------------+---------------------------------------------------+
+| MagnetoHydrodynamicsInterface                                | Magneto Hydro: ``Athena``                         |
++--------------------------------------------------------------+---------------------------------------------------+
+| :ref:`StellarEvolutionInterface <stellar_evol_interface>`:   | Stellar: ``MESA``, ``EVtwin``, ``SeBa``           |
++--------------------------------------------------------------+---------------------------------------------------+
+| ChemicalEvolutionInterface                                   | Chemistry: ``Krome``, ``Uclchem``, ``KromeSph``   |
++--------------------------------------------------------------+---------------------------------------------------+
+
+Inheriting from a standard interface provides most of the required interface functions, so we do not have to
+declare them ourselves. ``TIDYMESS`` is an N-body code and therefore inherits from the gravitational dynamics
+interface.
+
+
+Minimal starting point
+~~~~~~~~~~~~~~~~~~~~~~
+
+Below is a minimal starting point for our Nbody code interface. Note that this was slightly modified
+from the ``interface.py`` automatically generated by the ``amusifier`` script.
+
+.. code-block:: python
+
+    from amuse.community.interface.gd import (
+        GravitationalDynamics,
+        GravitationalDynamicsInterface,
+    )
+    from amuse.community.interface.stopping_conditions import (
+        StoppingConditionInterface,
+        StoppingConditions,
+    )
+    from amuse.rfi.core import (
+        CodeInterface,
+        LegacyFunctionSpecification,
+        legacy_function,
+        remote_function,
+    )
+    from amuse.support.literature import LiteratureReferencesMixIn
+
+
+    class TidymessInterface(
+        CodeInterface,
+        LiteratureReferencesMixIn,
+        GravitationalDynamicsInterface,
+        StoppingConditionsInterface,
+    ):
+        """
+        Tidymess is a N-Body code with tides.
+
+        .. [#] Boekholt & Correia (MNRAS 2023, vol. 522, pp. 2885–2900)
+        """
+        include_headers = ["tidymess_worker.h", "stopcond.h"]
+
+        def __init__(self, **keyword_arguments):
+            CodeInterface.__init__(
+                self, name_of_the_worker="tidymess_worker", **keyword_arguments
+            )
+            LiteratureReferencesMixIn.__init__(self)
+
+
+    class Tidymess(GravitationalDynamics):
+        def __init__(self, convert_nbody=None, **options):
+            super().__init__(
+                self,  TidymessInterface(**options), convert_nbody, **options
+            )
+            self.stopping_conditions = StoppingConditions(self)
+
+
+Low level Python Interface: ``TidymessInterface``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The low level Python interface acts like a bridge between the the user and underlying native interface.
+Here, every method in the public API of our code must be defined as a ``legacy_function``. We can inherit
+a set of useful standard interfaces to avoid having to redefine every function.
+
+- ``CodeInterface``: Abstract base class for all AMUSE interfaces. Required for
+  managing the code worker, channels, and communication between the python interface and the native interface.
+- ``GravitationalDynamicsInterface``: Base class for stellar dynamics in AMUSE. Useful for managing
+  particles acting under gravity.
+- ``LiteratureReferenceMixIn``: Adds citations to your interface which are displayed each time someone
+  uses your code. Each ``.. [#]`` adds a new citation.
+
+
+Defining Legacy Functions
+-------------------------
+
+Having inherited from the ``GravitationalDynamicsInterface``, we need to define only the functions
+specific to TIDYMESS. There is one exception to this rule: we must redefine any function whose
+signature does not match with TIDYMESS. For example, ``new_particle`` by default has the input
+parameters ``mass``, ``x``, ``y``, ``z``, ``vx``, ``vy``, ``vz``, and ``radius``. Tidymess particles
+have all of these attributes, in addition to the tidal paramters ``xi``, ``kf``, ``tau``, ``wx``,
+``wy``, ``wz``, and ``a_mb``. We unfortunately will have to redefine some but not all of the
+inherited functions. Below is typical syntax for defining a ``legacy_function``.
+
+.. code-block:: python
+
+    particle_attributes = [
+        'mass',
+        'radius',
+        'x', 'y', 'z',
+        'vx', 'vy', 'vz',
+        'xi', 'kf', 'tau',
+        'wx', 'wy', 'wz',
+        'a_mb'
+    ]
+
+    @legacy_function
+    def new_particle():
+        """Add a particle to Tidymess."""
+        function = LegacyFunctionSpecification()
+        function.can_handle_array = True
+        function.addParameter('index_of_the_particle', dtype='i', direction=function.OUT)
+        for name in particle_attributes:
+            function.addParameter(name, dtype='d', direction=function.IN)
+        function.result_type = 'i'
+        function.result_doc = """
+        0 - OK
+            particle was created and added to Tidymess
+        -1 - ERROR
+            particle could not be created
+        """
+        return function
+
+
+- The ``@legacy_function`` decorator is required for the method to work within AMUSE.
+- ``can_handle_array`` allows AMUSE to send over arrays for lower overhead during communication.
+- For each parameter (``x``, ``mass``, etc), add it via the ``addParameter`` method. The first
+  argument specifies the name of the parameter, the second the dtype and the third the direction.
+  Direction signifies whether the parameter is an input or an output.
+- All ``legacy_functions`` mirror C type functions and therefore return a status code (int).
+  This is indicated by ``result_type``.
+
+For functions unique to TIDYMESS (i.e. functions that are not implemented in a standard interface),
+it is possible to use the simplified ``legacy_function`` interface, or a ``remote_function``.
+For more information, see :ref:`simplified interface function definitions <simplified_interface_function>`.
+
+.. code-block:: python
+
+    @remote_function
+    def get_roche_mode():
+        """
+        Retrieve Tidymess roche mode parameter.
+
+        Returns
+        -------
+        roche_mode : int
+            Roche mode parameter: 0=off, 1=flag, 2=exception.
+        """
+        returns (roche_mode='i')
+
+
+High level: ``Tidymess``
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+The high level Python interface acts as the public API for users using our ``Tidymess`` code. Any legacy function
+defined in ``TidymessInterface`` must also be defined in ``Tidymess``. However, this time we must choose the role
+of each legacy function. High level interfaces sort each legacy function as either a method, parameter, or property.
+We also define how particle sets are managed, as well as the AMUSE state model. Just like the ``TidymessInterface``,
+we can also inherit a set of interfaces to avoid redefining certain functions.
+
+
+- ``GravitationalDynamics``: Base class which provides useful methods, parameters, and properties for any
+  gravitational dynamics code.

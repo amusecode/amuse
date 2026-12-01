@@ -1,3 +1,5 @@
+.. _hydrodynamics_interface:
+
 ==================================
 Hydrodynamics Interface Definition
 ==================================

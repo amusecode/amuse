@@ -1,3 +1,5 @@
+.. _gravity_interface:
+
 =====================================
 Stellar Dynamics Interface Definition
 =====================================

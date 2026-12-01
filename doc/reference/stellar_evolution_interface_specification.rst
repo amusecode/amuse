@@ -1,3 +1,5 @@
+.. _stellar_evol_interface:
+
 =======================================
 Stellar Evolution Interface Definition
 =======================================
