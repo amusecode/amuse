@@ -1,15 +1,17 @@
+.. _stopping-conditions:
+
 ====================
 Stopping Conditions
 ====================
 
 Introduction
 ------------
-Codes in AMUSE evolve their models in three loops, the "inner", the 
-"outer" loop, and the "script" loop. The "inner" loop is controlled 
-by the code and evolves the model in a sufficiently small steps to 
-limit errors and be able to simulate important physics. The "outer" 
-loop invokes the "inner" loop until a condition is met specified by 
-the AMUSE script. The AMUSE script (or the "script" loop) interacts 
+Codes in AMUSE evolve their models in three loops, the "inner", the
+"outer" loop, and the "script" loop. The "inner" loop is controlled
+by the code and evolves the model in a sufficiently small steps to
+limit errors and be able to simulate important physics. The "outer"
+loop invokes the "inner" loop until a condition is met specified by
+the AMUSE script. The AMUSE script (or the "script" loop) interacts
 with the "outer" loop.
 
  .. graphviz::

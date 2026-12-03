@@ -12,8 +12,8 @@ Tutorials
    particle_sets
    c_code
    fortran_code
+   adding_example_code_tidymess
    gravitational_dynamics_code
    legacy_code
    plot
    grid_boundary
-   adding_example_code_tidymess

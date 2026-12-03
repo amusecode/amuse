@@ -376,16 +376,16 @@ In the object-oriented interface, we have to overload the ``define_methods`` and
         handler.add_method_parameter(
             "get_eps2",
             "set_eps2",
-            "epsilon_squared", 
-            "smoothing parameter for gravity calculations", 
+            "epsilon_squared",
+            "smoothing parameter for gravity calculations",
             default_value = 0.0 | nbody_system.length * nbody_system.length
 
 
 We also call the equivalent functions of **gd.py** so we still inherit
-from the template interface. 
+from the template interface.
 
 
-
+.. _state-model-guide:
 
 State Model
 -----------
@@ -470,16 +470,16 @@ for readability.
 Let's focus on what happens when we add a particle after evolving for some time.
 We can see that ``evolve_model`` is only allowed in the ``EVOLVED`` state, which
 means that that is the state after evolving. ``new_particle``, then, is allowed in
-the ``EDIT`` and ``UPDATE`` states, but also when transitioning from ``RUN`` to 
+the ``EDIT`` and ``UPDATE`` states, but also when transitioning from ``RUN`` to
 ``UPDATE``. From ``EVOLVED`` to ``RUN``, we can transition automatically with
 ``synchronize_model``. Thus, after evolving, if we add a particle, the function
-``synchronize_model`` is automatically called, and we end up in the ``UPDATE`` 
-state. If we call ``evolve_model`` again, we first go from ``UPDATE`` to ``RUN`` 
+``synchronize_model`` is automatically called, and we end up in the ``UPDATE``
+state. If we call ``evolve_model`` again, we first go from ``UPDATE`` to ``RUN``
 with an automatic call of ``recommit_particles``, and from there ``evolve_model``
 leads us from ``RUN`` back to ``EVOLVED``.
 
 
-
+.. _literature-references-guide:
 
 Literature References
 ---------------------
