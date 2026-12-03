@@ -234,7 +234,7 @@ void get_acc_pot_coll(real *epot, real *coll_time, bool get_coll=false)
     }
  
     for (int i = 0; i < n; i++) {
-        for (int j = i+1; j < n; j++) {
+        for (int j = i+1+mpi_rank; j < n; j += mpi_size) {
             if (mass[i] < _TINY_ && mass[j] < _TINY_) continue;
             real rji[NDIM];
             real vji[NDIM];
@@ -270,10 +270,10 @@ void get_acc_pot_coll(real *epot, real *coll_time, bool get_coll=false)
             // Add the {i,j} contribution to the total potential energy.
             *epot -= mass[i] * mass[j] / r;
             if (mass[j] > _TINY_){
-                potential[i] = -mass[j] / r;
+                potential[i] -= mass[j] / r;
             }
             if (mass[i] > _TINY_){
-                potential[j] = -mass[i] / r;
+                potential[j] -= mass[i] / r;
             }
 
             // Add the {j (i)} contribution to the {i (j)} acc.
@@ -311,6 +311,33 @@ void get_acc_pot_coll(real *epot, real *coll_time, bool get_coll=false)
             }
         }
     }
+
+#ifndef NOMPI
+    if (mpi_size > 1) {
+        static vector<real> sums;
+        sums.resize(4 * size_t(n) + 1);
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < NDIM; k++) sums[4 * size_t(i) + k] = acc[i][k];
+            sums[4 * size_t(i) + 3] = potential[i];
+        }
+        sums.back() = *epot;
+        MPI_Allreduce(MPI_IN_PLACE, sums.data(), int(sums.size()),
+                      MPI_DOUBLE, MPI_SUM, WORLD);
+        for (int i = 0; i < n; i++) {
+            for (int k = 0; k < NDIM; k++) acc[i][k] = sums[4 * size_t(i) + k];
+            potential[i] = sums[4 * size_t(i) + 3];
+        }
+        *epot = sums.back();
+
+        if (get_coll)
+            MPI_Allreduce(MPI_IN_PLACE, &coll_time_q, 1,
+                          MPI_DOUBLE, MPI_MIN, WORLD);
+
+        // Share the stop flag with all ranks and collect event records on root.
+        if (is_collision_detection_enabled)
+            mpi_collect_stopping_conditions();
+    }
+#endif
 
     if (get_coll){                               // from q for quartic back
         *coll_time = pow(coll_time_q, 0.25);     // to linear collision time
@@ -957,7 +984,21 @@ int initialize_code()
     begin_time = 0.0;
 
     initialize_stopping_conditions();
-        
+
+#ifndef NOMPI
+    // AMUSE initializes MPI and supplies the communicator for this worker.
+    if (get_comm_world(&WORLD) != 0 ||
+        MPI_Comm_rank(WORLD, &mpi_rank) != MPI_SUCCESS ||
+        MPI_Comm_size(WORLD, &mpi_size) != MPI_SUCCESS)
+        return -1;
+    if (mpi_set_communicator(&WORLD) != 0 ||
+        mpi_setup_stopping_conditions() != 0)
+        return -1;
+#else
+    mpi_rank = 0;
+    mpi_size = 1;
+#endif
+
     // AMUSE STOPPING CONDITIONS SUPPORT
     set_support_for_condition(COLLISION_DETECTION);
     set_support_for_condition(TIMEOUT_DETECTION);
