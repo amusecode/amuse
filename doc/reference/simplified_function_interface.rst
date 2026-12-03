@@ -1,10 +1,12 @@
+.. _simplified_interface_function:
+
 ===========================================
 Simplified interface function specification
 ===========================================
 
-In addition to the specification of remote interface functions by using 
-the ``@legacy_function`` decorator, a simplified method is available, 
-which can handle most cases of interface functions. Here we will 
+In addition to the specification of remote interface functions by using
+the ``@legacy_function`` decorator, a simplified method is available,
+which can handle most cases of interface functions. Here we will
 describe the simplified interface function specification.
 
 Example
