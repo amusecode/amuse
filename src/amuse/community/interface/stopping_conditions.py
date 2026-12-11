@@ -134,7 +134,7 @@ class StoppingConditionInterface:
         """
         Generic function for getting the information connected to
         a stopping condition. Index can be between 0 and
-        the result of the :method:`get_number_of_stopping_conditions_set`
+        the result of the :meth:`get_number_of_stopping_conditions_set`
         method.
         """
         function = LegacyFunctionSpecification()
@@ -560,6 +560,14 @@ class StoppingConditions:
             (
                 "If enabled, the code will stop at the end of the inner loop "
                 "when two a star goes supernova"
+            )
+        )
+        self.centrifugal_breakup_detection = StoppingCondition(
+            self,
+            10,
+            (
+                "If enabled, the code will stop when a body is "
+                "spinning beyond the breakup speed"
             )
         )
 
