@@ -1,4 +1,4 @@
-from amuse.units.constants import CODATA_VERSION
+from amuse.units.constants import UNITSYSTEM
 import numpy
 
 from amuse.support.testing import amusetest
@@ -85,7 +85,7 @@ class TestPlot(amusetest.TestCase):
         text = aplot.text(50 | units.yr, 0.5 | units.au, "test text")
 
         self.assertEqual(50., text.get_position()[0])
-        self.assertAlmostEqual({"2006": 107.546995464, "2022": 107.51607783527382}[CODATA_VERSION], text.get_position()[1])
+        self.assertAlmostEqual({"2006": 107.546995464, "2022": 107.51607783527382}[UNITSYSTEM], text.get_position()[1])
 
     def test5(self):
         """ Test errorbar plot """
@@ -103,7 +103,7 @@ class TestPlot(amusetest.TestCase):
         bottoms, tops = caps
         error_height = tops.get_ydata()[0] - bottoms.get_ydata()[0]
 
-        self.assertAlmostEqual({"2006": 0.575125808, "2022": 0.5749604714675867}[CODATA_VERSION], error_height)
+        self.assertAlmostEqual({"2006": 0.575125808, "2022": 0.5749604714675867}[UNITSYSTEM], error_height)
 
     def test6(self):
         """ Test setting the x limits on a plot """
@@ -120,7 +120,7 @@ class TestPlot(amusetest.TestCase):
         aplot.xlim(0 | units.yr, 2e9 | units.s)
 
         self.assertAlmostEqual(0, pyplot.xlim()[0])
-        self.assertAlmostEqual({"2006": 63.37752924, "2022": 63.376175628057894}[CODATA_VERSION], pyplot.xlim()[1])
+        self.assertAlmostEqual({"2006": 63.37752924, "2022": 63.376175628057894}[UNITSYSTEM], pyplot.xlim()[1])
 
     def test7(self):
         """ Test setting the x and y limits in various ways"""
@@ -149,7 +149,7 @@ class TestPlot(amusetest.TestCase):
         self.assertEqual(110, pyplot.ylim()[1])
 
         aplot.ylim(ymin=1e6 | units.km)
-        self.assertAlmostEqual({"2006": 1.43781452, "2022": 1.4374011786689664}[CODATA_VERSION], pyplot.ylim()[0])
+        self.assertAlmostEqual({"2006": 1.43781452, "2022": 1.4374011786689664}[UNITSYSTEM], pyplot.ylim()[0])
         self.assertEqual(110, pyplot.ylim()[1])
 
     def test8(self):

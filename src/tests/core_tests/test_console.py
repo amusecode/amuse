@@ -1,4 +1,4 @@
-from amuse.units.constants import CODATA_VERSION
+from amuse.units.constants import UNITSYSTEM
 from amuse.support.testing import amusetest
 
 from amuse.support.exceptions import AmuseException
@@ -135,7 +135,7 @@ class TestPrintingStrategy(amusetest.TestCase):
         self.assertEqual(str(converter.to_si(acc)), "9.8")
         self.assertEqual(str(converter.to_si(position)), "[100.0, 200.0, 300.0]")
         self.assertEqual(str(energy), "10.0")
-        self.assertEqual(str(constants.G)[:8], {"2006": "0.00449945056135", "2022": "0.00449850215147"}[CODATA_VERSION][:8])
+        self.assertEqual(str(constants.G)[:8], {"2006": "0.00449945056135", "2022": "0.00449850215147"}[UNITSYSTEM][:8])
         self.assertEqual(str(temperature), "5000")
         self.assertEqual(str(pi), "3.14")
 
@@ -160,7 +160,7 @@ class TestPrintingStrategy(amusetest.TestCase):
         self.assertEqual(str(converter.to_si(position)), "[100.0, 200.0, 300.0] parsec")
         self.assertEqual(str(energy), "10.0 J")
 
-        self.assertEqual(str(constants.G)[:8], {"2006": "0.004499450561351174 parsec**3 * MSun**-1 * Myr**-2", "2022": "0.004498502151469551 parsec**3 * MSun**-1 * Myr**-2"}[CODATA_VERSION][:8])
+        self.assertEqual(str(constants.G)[:8], {"2006": "0.004499450561351174 parsec**3 * MSun**-1 * Myr**-2", "2022": "0.004498502151469551 parsec**3 * MSun**-1 * Myr**-2"}[UNITSYSTEM][:8])
         self.assertEqual(str(constants.G)[-30:], "parsec**3 * MSun**-1 * Myr**-2")
         self.assertEqual(str(temperature), "5000 K")
         self.assertEqual(str(pi), "3.14 none")
@@ -182,20 +182,20 @@ class TestPrintingStrategy(amusetest.TestCase):
         converter = nbody_system.nbody_to_si(1.0 | units.kg, 1.0 | units.kpc)
 
         set_printing_strategy("SI", nbody_converter=converter)
-        self.assertEqual(str(mass), {"2006": "1.98892e+30 kg", "2022": "1.988409870698051e+30 kg"}[CODATA_VERSION])
-        self.assertEqual(str(acc), {"2006": "3.03659755643e-10 m * s**-2", "2022": "3.03646784688e-10 m * s**-2"}[CODATA_VERSION])
-        self.assertEqual(str(position), {"2006": "[3.08567758128e+18, 6.17135516256e+18, 9.25703274384e+18] m", "2022": "[3.08567758149e+18, 6.17135516298e+18, 9.25703274447e+18] m"}[CODATA_VERSION])
+        self.assertEqual(str(mass), {"2006": "1.98892e+30 kg", "2022": "1.988409870698051e+30 kg"}[UNITSYSTEM])
+        self.assertEqual(str(acc), {"2006": "3.03659755643e-10 m * s**-2", "2022": "3.03646784688e-10 m * s**-2"}[UNITSYSTEM])
+        self.assertEqual(str(position), {"2006": "[3.08567758128e+18, 6.17135516256e+18, 9.25703274384e+18] m", "2022": "[3.08567758149e+18, 6.17135516298e+18, 9.25703274447e+18] m"}[UNITSYSTEM])
         self.assertEqual(str(energy), "10.0 kg * m**2 * s**-2")
-        self.assertEqual(str(constants.G), {"2006": "6.67428e-11 m**3 * kg**-1 * s**-2", "2022": "6.6743e-11 m**3 * kg**-1 * s**-2"}[CODATA_VERSION])
+        self.assertEqual(str(constants.G), {"2006": "6.67428e-11 m**3 * kg**-1 * s**-2", "2022": "6.6743e-11 m**3 * kg**-1 * s**-2"}[UNITSYSTEM])
         self.assertEqual(str(temperature), "5.0 K")
         self.assertEqual(str(pi), "3.14 none")
 
         set_printing_strategy("SI", nbody_converter=converter, print_units=False)
-        self.assertEqual(str(mass), {"2006": "1.98892e+30", "2022": "1.988409870698051e+30"}[CODATA_VERSION])
-        self.assertEqual(str(acc), {"2006": "3.03659755643e-10", "2022": "3.03646784688e-10"}[CODATA_VERSION])
-        self.assertEqual(str(position), {"2006": "[3.08567758128e+18, 6.17135516256e+18, 9.25703274384e+18]", "2022": "[3.08567758149e+18, 6.17135516298e+18, 9.25703274447e+18]"}[CODATA_VERSION])
+        self.assertEqual(str(mass), {"2006": "1.98892e+30", "2022": "1.988409870698051e+30"}[UNITSYSTEM])
+        self.assertEqual(str(acc), {"2006": "3.03659755643e-10", "2022": "3.03646784688e-10"}[UNITSYSTEM])
+        self.assertEqual(str(position), {"2006": "[3.08567758128e+18, 6.17135516256e+18, 9.25703274384e+18]", "2022": "[3.08567758149e+18, 6.17135516298e+18, 9.25703274447e+18]"}[UNITSYSTEM])
         self.assertEqual(str(energy), "10.0")
-        self.assertEqual(str(constants.G), {"2006": "6.67428e-11", "2022": "6.6743e-11"}[CODATA_VERSION])
+        self.assertEqual(str(constants.G), {"2006": "6.67428e-11", "2022": "6.6743e-11"}[UNITSYSTEM])
         self.assertEqual(str(temperature), "5.0")
         self.assertEqual(str(pi), "3.14")
         set_printing_strategy("default")

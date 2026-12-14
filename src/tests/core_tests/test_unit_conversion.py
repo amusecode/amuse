@@ -1,4 +1,4 @@
-from amuse.units.constants import CODATA_VERSION
+from amuse.units.constants import UNITSYSTEM
 from amuse.support.testing import amusetest
 import numpy
 
@@ -69,7 +69,7 @@ class TestUnitConversions(amusetest.TestCase):
         time = 1e-9 | s
         length = speed_of_light * time
         length_in_m = length.value_in(m)
-        self.assertAlmostEqual({"2006": 0.2997988, "2022": 0.299792458}[CODATA_VERSION], length_in_m, 6)
+        self.assertAlmostEqual({"2006": 0.2997988, "2022": 0.299792458}[UNITSYSTEM], length_in_m, 6)
 
     def test10(self):
         eps0_1 = mu0**-1*c**-2

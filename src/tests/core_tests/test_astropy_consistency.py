@@ -3,7 +3,7 @@ import unittest
 from amuse.support.testing import amusetest
 from amuse.units import units, si, derivedsi
 from amuse.units import constants
-from amuse.units.constants import CODATA_VERSION
+from amuse.units.constants import UNITSYSTEM
 
 try:
     import astropy.units as au
@@ -14,10 +14,10 @@ except ImportError:
 
 # Compare with the CODATA 2022 / IAU 2015 values pinned in Astropy, so the test
 # does not change when Astropy changes its default constants.
-SKIP_REASON = "needs astropy and the CODATA 2022 setting"
+SKIP_REASON = "needs astropy and the 2022 unit system"
 
 
-@unittest.skipUnless(HAS_ASTROPY and CODATA_VERSION == "2022", SKIP_REASON)
+@unittest.skipUnless(HAS_ASTROPY and UNITSYSTEM == "2022", SKIP_REASON)
 class TestAstropyConsistency(amusetest.TestCase):
 
     def assertSameValue(self, amuse_value, astropy_value, name, rtol=1e-12):

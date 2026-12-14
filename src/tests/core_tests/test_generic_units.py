@@ -1,4 +1,4 @@
-from amuse.units.constants import CODATA_VERSION
+from amuse.units.constants import UNITSYSTEM
 from amuse.support.testing import amusetest
 
 from amuse.units import constants
@@ -84,10 +84,10 @@ class TestGenericUnits(amusetest.TestCase):
         converter = ConvertBetweenGenericAndSiUnits(1.0 | units.MSun, 1.0 | units.AU, 1.0 | units.yr)
         G_in_generic = converter.to_generic(constants.G)
         self.assertEqual(str(G_in_generic.unit), 'length**3 * mass**-1 * time**-2')
-        self.assertAlmostEqual(G_in_generic.number, {"2006": 39.4852492465, "2022": 39.476926408897299}[CODATA_VERSION])
+        self.assertAlmostEqual(G_in_generic.number, {"2006": 39.4852492465, "2022": 39.476926408897299}[UNITSYSTEM])
 
         time_unit = ((1.0 | units.AU)**3 / (constants.G * (1.0 | units.MSun))).sqrt().as_quantity_in(units.yr)
-        self.assertAlmostEqual(time_unit, {"2006": 0.159141174195, "2022": 0.15915794901090863}[CODATA_VERSION] | units.yr)
+        self.assertAlmostEqual(time_unit, {"2006": 0.159141174195, "2022": 0.15915794901090863}[UNITSYSTEM] | units.yr)
         converter = ConvertBetweenGenericAndSiUnits(1.0 | units.MSun, 1.0 | units.AU, time_unit)
         G_in_generic = converter.to_generic(constants.G)
         self.assertEqual(str(G_in_generic.unit), 'length**3 * mass**-1 * time**-2')

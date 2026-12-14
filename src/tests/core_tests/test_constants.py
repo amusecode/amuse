@@ -32,12 +32,12 @@ class TestConstants(amusetest.TestCase):
             elementary_charge**2 / (2 * h * c * electric_constant), 7)
 
 
-class TestCodataSelection(amusetest.TestCase):
+class TestUnitSystemSelection(amusetest.TestCase):
     # the version is chosen at import time, so each check runs in a fresh interpreter
 
     def run_with(self, version, code):
         import os, subprocess, sys
-        env = dict(os.environ, AMUSE_CODATA=version)
+        env = dict(os.environ, AMUSE_UNITSYSTEM=version)
         result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
         return result
 
@@ -53,4 +53,4 @@ class TestCodataSelection(amusetest.TestCase):
     def test2(self):
         result = self.run_with("1999", "import amuse.units.constants")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("unknown CODATA version", result.stderr)
+        self.assertIn("unknown unit system", result.stderr)
