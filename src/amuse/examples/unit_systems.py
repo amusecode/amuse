@@ -3,9 +3,9 @@ Show which unit system is active and how some values differ between them.
 
 Usage:
 
-    python examples/unit_systems.py 2022
-    python examples/unit_systems.py 2006
-    AMUSE_UNITSYSTEM=2006 python examples/unit_systems.py
+    python -m amuse.examples.unit_systems 2022
+    python -m amuse.examples.unit_systems 2006
+    AMUSE_UNITSYSTEM=2006 python -m amuse.examples.unit_systems
 """
 
 import sys
