@@ -30,3 +30,27 @@ class TestConstants(amusetest.TestCase):
             fine_hyphen_structure_constant**2 * electron_mass * c, 7)
         self.assertAlmostRelativeEquals(fine_hyphen_structure_constant,
             elementary_charge**2 / (2 * h * c * electric_constant), 7)
+
+
+class TestCodataSelection(amusetest.TestCase):
+    # the version is chosen at import time, so each check runs in a fresh interpreter
+
+    def run_with(self, version, code):
+        import os, subprocess, sys
+        env = dict(os.environ, AMUSE_CODATA=version)
+        result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+        return result
+
+    def result_line(self, result):
+        # AMUSE prints a citation banner on exit, so pick the marked line
+        return [line for line in result.stdout.splitlines() if line.startswith("RESULT")][0].split()[1:]
+
+    def test1(self):
+        code = "from amuse.units import units, constants; print('RESULT', constants.G.number, (1 | units.MSun).value_in(units.kg))"
+        self.assertEqual(self.result_line(self.run_with("2006", code)), ["6.67428e-11", "1.98892e+30"])
+        self.assertEqual(self.result_line(self.run_with("2022", code)), ["6.6743e-11", "1.988409870698051e+30"])
+
+    def test2(self):
+        result = self.run_with("1999", "import amuse.units.constants")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown CODATA version", result.stderr)
