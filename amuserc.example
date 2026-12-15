@@ -146,3 +146,10 @@
 
 # close_fds=False
 
+[units]
+
+# Unit system for physical constants and astronomical units:
+# 2022 - CODATA 2022 and IAU 2015 values, as used by Astropy (default)
+# 2006 - the values AMUSE used before
+
+# unitsystem=2022
