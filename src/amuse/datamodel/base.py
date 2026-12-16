@@ -1714,13 +1714,12 @@ class AbstractSet(object):
         >>> particles.x = [1.0, 2.0, 3.0] | units.m
         >>> table = particles.as_astropy_table()
         >>> print(table)
-        <Table length=3>
-        key   mass    x  
-         ---   ----  ---
-          0    10.0    1.0
-          1    20.0    2.0
-          2    30.0    3.0
-        (unitless) (kg) (m)
+                key          mass  x 
+                              kg   m 
+        -------------------- ---- ---
+         1487563302631535391 10.0 1.0
+        11209086085143898594 20.0 2.0
+        11189394543570239149 30.0 3.0
         """
         if not HAS_ASTROPY:
             raise exceptions.AmuseException(
@@ -1729,7 +1728,7 @@ class AbstractSet(object):
 
         colnames = self.get_attribute_names_defined_in_store()
         tab = QTable()
-        tab.add_column(self.key, name='key')
+        if self.key is not Ellipsis: tab.add_column(self.key, name='key')
         for colname in colnames:
             values = self.get_all_values_of_attribute_in_store(colname)
             if isinstance(values, VectorQuantity):

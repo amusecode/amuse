@@ -70,6 +70,7 @@ if HAS_ASTROPY:
                     particle_set = Particles(len(t))
                 
                 for colname in t.colnames:
+                    if colname == 'key': continue
                     values = t[colname]
                     if isinstance(values, AstropyQuantity):
                         values = from_astropy(values)
@@ -104,7 +105,7 @@ if HAS_ASTROPY:
             if self.write_indices is not None:
                 kwargs['write_indices'] = self.write_indices
 
-            t = self.set.to_astropy_table()
+            t = self.set.as_astropy_table()
             t.write(self.filename, **kwargs)
 
         @base.format_option
