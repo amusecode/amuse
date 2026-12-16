@@ -15,6 +15,12 @@ from amuse.io.gadget import GadgetFileFormatProcessor
 from amuse.io.vtk import VtkStructuredGrid
 from amuse.io.vtk import VtkUnstructuredGrid
 
+try:
+    from astropy.table import Table
+    HAS_ASTROPY = True
+except ImportError:
+    HAS_ASTROPY = False
+
 text.TableFormattedText.register()
 text.CsvFileText.register()
 text.AmuseText.register()
@@ -26,5 +32,9 @@ HDF5FileFormatProcessor.register()
 GadgetFileFormatProcessor.register()
 VtkStructuredGrid.register()
 VtkUnstructuredGrid.register()
+
+if HAS_ASTROPY:
+    from amuse.io.astropy import AstropyFileFormatProcessor
+    AstropyFileFormatProcessor.register()
 
 __all__ = ["read_set_from_file", "write_set_to_file", "get_options_for_format"]
