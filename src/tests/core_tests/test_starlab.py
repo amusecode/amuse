@@ -1,3 +1,4 @@
+from amuse.units.constants import UNITSYSTEM
 import os.path
 import io
 import numpy
@@ -285,8 +286,8 @@ class Test(amusetest.TestCase):
 
         self.assertAlmostRelativeEquals(set.time, set.age, 4)  # only accurate to 4, starlab stellar evolution time scale?
 
-        self.assertAlmostRelativeEquals(set[0].velocity, [177.579717905, 38.5027308364, -35.8571344243] | units.km / units.hour, 8)
-        self.assertAlmostRelativeEquals(set[0].acceleration, [-0.000648471729782, 0.000309476774701, -0.000356623346185] | units.parsec / (units.Myr ** 2), 8)
+        self.assertAlmostRelativeEquals(set[0].velocity, {"2006": [177.579717905, 38.5027308364, -35.8571344243], "2022": [177.6269894104062, 38.512980216662619, -35.86667955003486]}[UNITSYSTEM] | units.km / units.hour, 8)
+        self.assertAlmostRelativeEquals(set[0].acceleration, {"2006": [-0.000648471729782, 0.000309476774701, -0.000356623346185], "2022": [-0.00064865820615223415, 0.00030956576871979131, -0.00035672589780643224]}[UNITSYSTEM] | units.parsec / (units.Myr ** 2), 8)
         self.assertAlmostRelativeEquals(set.unconverted_set()[0].specific_potential, -0.32735384622167929 | nbody_system.potential)
         # select the main sequence star, the dwarf masses don't match
         main_sequence_stars = set.select(lambda stellar_type: stellar_type == units.stellar_type("Main Sequence star"), ["stellar_type"])

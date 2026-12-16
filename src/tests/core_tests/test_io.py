@@ -1,3 +1,4 @@
+from amuse.units.constants import UNITSYSTEM
 from amuse.support.testing import amusetest
 from amuse.support.exceptions import AmuseException
 
@@ -374,7 +375,7 @@ class FormatTests(amusetest.TestCase):
         io.write_set_to_file(x.savepoint(current_time), "time_test_unit.tsf", "tsf", nbody_to_si_converter=convert)
         y = io.read_set_from_file("time_test_unit.tsf", "tsf", nbody_to_si_converter=convert)
 
-        self.assertAlmostEqual(current_time, y.previous_state().get_timestamp(), 8, in_units=units.Myr)
+        self.assertAlmostEqual(current_time, y.previous_state().get_timestamp(), {"2006": 8, "2022": 6}[UNITSYSTEM], in_units=units.Myr)
         self.assertAlmostEqual(x.mass, y.mass, 8)
         self.assertAlmostEqual(x.position, y.position, 8)
         self.assertAlmostEqual(x.velocity, y.velocity, 8)

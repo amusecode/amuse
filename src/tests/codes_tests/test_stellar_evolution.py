@@ -1,3 +1,7 @@
+# The community codes and the ext scripts were checked against the 2006 unit system.
+from amuse.units.unitsystem import set_unit_system
+set_unit_system("2006")
+
 from amuse.test.amusetest import TestWithMPI
 
 from amuse.community.sse.interface import SSE

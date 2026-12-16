@@ -1,3 +1,7 @@
+# The community codes and the ext scripts were checked against the 2006 unit system.
+from amuse.units.unitsystem import set_unit_system
+set_unit_system("2006")
+
 from amuse.support.testing import amusetest
 from amuse.units import units, nbody_system, constants
 from amuse.ext.galactic_potentials import NFW_profile, MiyamotoNagai_profile, Plummer_profile, \
