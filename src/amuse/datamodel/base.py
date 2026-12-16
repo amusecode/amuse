@@ -1736,6 +1736,13 @@ class AbstractSet(object):
             tab.add_column(values, name=colname)
         return tab
 
+    @classmethod
+    def from_astropy_table(cls, tab):
+        """
+        Creates a new set from an astropy Table.
+        """
+        raise NotImplementedError()
+
 
 class LinkedArray(numpy.ndarray):
     """Links between particles and particle sets are stored in LinkedArrays."""

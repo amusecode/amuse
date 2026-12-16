@@ -5,13 +5,9 @@ used to save sets to files.
 Some docstrings are adopted from those in relevant Astropy methods.
 Astropy is licensed under a 3-clause BSD style license,
 Copyright(c) 2011-2026, Astropy Developers, all rights reserved.
-
-Author: Qiushi Chris Tian
-Created: 2026-12-16
-Updated: 2026-12-16
 """
 
-from amuse.datamodel import Grid, Particles
+from amuse.datamodel import AbstractSet, Grid, Particles
 from amuse.io import base
 from amuse.units.quantities import from_astropy
 
@@ -52,7 +48,12 @@ if HAS_ASTROPY:
 
         def load(self):
             """
-            Load an Astropy Table file.
+            Load an Astropy Table file. If format option `type` is not given,
+            it will be inferred from the number of dimensions; if `type` is a
+            subclass of AbstractSet, it will be used as the type of the set;
+            and, if `type` is a string, it will be used to create either a
+            :class:`~amuse.datamodel.Particles` or a 
+            :class:`~amuse.datamodel.Grid`.
             """
             kwargs = {}
             if self.astropy_format is not None:
@@ -62,33 +63,23 @@ if HAS_ASTROPY:
             if self.description is not None:
                 kwargs['description'] = self.description
             t = QTable.read(self.filename, **kwargs)
-            
-            if 'particle' in self.type:
-                if 'key' in t.colnames:
-                    particle_set = Particles(keys=t['key'])
-                else:
-                    particle_set = Particles(len(t))
-                
-                for colname in t.colnames:
-                    if colname == 'key': continue
-                    values = t[colname]
-                    if isinstance(values, AstropyQuantity):
-                        values = from_astropy(values)
-                    setattr(particle_set, colname, values)
-                
-                return particle_set
 
-            if 'grid' in self.type:
-                # TODO Need to implement loading as a Grid!
-                # Need to first obtain the size
-                raise NotImplementedError(
-                    "Cannot load Astropy Table as a grid (for now)"
-                )
+            if self.type is None:
+                # TODO detect dimension
+                ...
+
+            elif isinstance(self.type, AbstractSet):
+                return self.type.from_astropy_table(t)
+            
+            elif isinstance(self.type, str):
+                if 'particle' in self.type:
+                    return Particles.from_astropy_table(t)
+                elif 'grid' in self.type:
+                    return Grid.from_astropy_table(t)
 
             raise ValueError(
-                f"Invalid type: {self.type}. "
-                "Must be 'particles' or 'particle set' to load as a "
-                "particle set, or 'grid' to load as a grid."
+                f'Invalid type: {self.type}. '
+                'Must be a subclass of a set or a string.'
             )
 
         def store(self):
@@ -114,7 +105,7 @@ if HAS_ASTROPY:
             The file format specifier passed to Astropy's
             `Table.write` method as the `format` keyword.
             """
-            if self.format in ('escv', 'fits'):
+            if self.format in ('ecsv', 'fits'):
                 return self.format
             return None
 
@@ -147,7 +138,7 @@ if HAS_ASTROPY:
             Whether to load as a particle set or a grid. Default is
             particle set.
             """
-            return 'particles'
+            return None
 
         @base.format_option
         def units(self):

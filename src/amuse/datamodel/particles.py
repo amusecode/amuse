@@ -25,6 +25,12 @@ try:
 except:
     EllipsisType = type(Ellipsis)
 
+try:
+    from astropy.units import Quantity as AstropyQuantity
+    HAS_ASTROPY = True
+except ImportError:
+    HAS_ASTROPY = False
+
 
 class AbstractParticleSet(AbstractSet):
     """
@@ -1152,6 +1158,28 @@ class AbstractParticleSet(AbstractSet):
 
     def get_subset(self, name):
         raise Exception("not implemented/ not a ParticlesSuperset or derived")
+
+    @classmethod
+    def from_astropy_table(cls, tab):
+        if not HAS_ASTROPY:
+            raise exceptions.AmuseException(
+                'Astropy is not installed, '
+                'cannot convert Astropy table to particle set.'
+            )
+            
+        if 'key' in t.colnames:
+            particle_set = cls(keys=t['key'])
+        else:
+            particle_set = cls(len(t))
+        
+        for colname in t.colnames:
+            if colname == 'key': continue
+            values = t[colname]
+            if isinstance(values, AstropyQuantity):
+                values = from_astropy(values)
+            setattr(particle_set, colname, values)
+        
+        return particle_set
 
 
 class Particles(AbstractParticleSet):
