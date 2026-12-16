@@ -9,7 +9,7 @@ support/config.mk:
 
 
 # Downloading the code
-SDAR_VERSION = a4ff4b3d076535684313a912ea31985c1431f827
+SDAR_VERSION = f64f11801f494bdceda9f4c93dad71dd64c57278
 FDPS_VERSION = 55b2bafd316805bad22057cf4ee96217735279bf
 PETAR_VERSION = 6ccac364e83ab05e4dad27e6eb6abdf7e5c89bcc
 
