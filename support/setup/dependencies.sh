@@ -33,8 +33,9 @@
 # - zlib
 
 # MESA r15140 fails its tests when compiled with gfortran 14
+# However, on macOS 27 gfortran 13 fails to build AMUSE framework at all...
 
-DEPS_conda="c-compiler cxx-compiler fortran-compiler 'gfortran<14' python-gil pkgconfig"
+DEPS_conda="c-compiler cxx-compiler fortran-compiler gfortran python-gil pkgconfig"
 DEPS_conda="${DEPS_conda} coreutils patch"
 DEPS_conda="${DEPS_conda} curl tar unzip gzip bzip2 xz perl bison make cmake openmpi"
 DEPS_conda="${DEPS_conda} gsl fftw gmp mpfr hdf5 netcdf4 qhull healpix_cxx libopenblas"
