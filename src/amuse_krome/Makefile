@@ -13,11 +13,11 @@ VERSION = 6a762de58a763026e708521ca2b4d68f9a90f669
 SHORT_VERSION = $(shell echo $(VERSION) | cut -c 1-12)
 
 krome.tar.gz:
-	$(DOWNLOAD) https://bitbucket.org/tgrassi/krome/get/$(VERSION).tar.gz >$@
+	$(DOWNLOAD) https://bitbucket.org/tgrassi/krome_legacy/get/$(VERSION).tar.gz >$@
 
 src/krome: krome.tar.gz
 	tar xf $<
-	mv tgrassi-krome-$(SHORT_VERSION) src/krome
+	mv tgrassi-krome_legacy-$(SHORT_VERSION) src/krome
 
 
 # Building the code into a static library
