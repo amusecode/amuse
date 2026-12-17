@@ -1,16 +1,14 @@
+import math
 import os
-import sys
 import time
-from amuse_ph4.interface import ph4Interface, ph4
-
-from amuse.support.testing.amusetest import TestWithMPI
 
 import numpy
-import math
-from amuse.units import nbody_system
-from amuse.units import units, constants
 from amuse import datamodel
 from amuse.ic.plummer import new_plummer_model
+from amuse.support.testing.amusetest import TestWithMPI
+from amuse.units import constants, nbody_system, units
+from amuse_ph4.interface import ph4, ph4Interface
+
 try:
     from matplotlib import pyplot
     HAS_MATPLOTLIB = True
@@ -1023,3 +1021,123 @@ class TestPH4(TestWithMPI):
         instance.particles.remove_particle(particles[0])
         instance.evolve_model(0.2 | nbody_system.time)
         self.assertEqual(len(instance.particles), 1)
+
+    def test_testparticles(self):
+        """Test that test particles are evolved by Ph4"""
+        particles = datamodel.Particles()
+
+        number_of_particles = 100
+        plummer = new_plummer_model(number_of_particles)
+        # make plummer particles into test particles
+        plummer.mass = 0 | nbody_system.mass
+        plummer.name = 'test particle'
+        plummer.radius = 0.01 | nbody_system.length
+
+        central_p = datamodel.Particle()
+        central_p.name = 'massive particle'
+        central_p.mass = 10 | nbody_system.mass
+        central_p.position = [0,0,0] | nbody_system.length
+        central_p.velocity = [0,0,0] | nbody_system.speed
+        central_p.radius = 0.1 | nbody_system.length
+
+        particles.add_particle(central_p)
+        particles.add_particles(plummer)
+
+        instance = ph4(redirection='none')
+        assert instance is not None
+        instance.particles.add_particles(particles)
+        channel = instance.particles.new_channel_to(particles)
+        instance.commit_particles()
+
+        self.assertEqual(instance.get_number_of_particles(), number_of_particles+1)
+
+        # ph4 is index 1 based; includes the central particle
+        particle_idxs = numpy.arange(number_of_particles+1) + 1
+
+        m0, x0,y0,z0, vx0,vy0,vz0, r0 = instance.get_state(particle_idxs)
+        instance.evolve_model(10 | nbody_system.time)
+        # test that the channel does not fail
+        channel.copy()
+        m1, x1,y1,z1, vx1,vy1,vz1, r1 = instance.get_state(particle_idxs)
+
+        for attr in ('mass', 'radius', 'x', 'y', 'z', 'vx', 'vy', 'vz'):
+            self.assertEqual(
+                getattr(particles, attr),
+                getattr(instance.particles, attr),
+            )
+
+        self.assertEqual(m0, m1)
+        self.assertEqual(r0, r1)
+        self.assertTrue(numpy.any(x0.number != x1.number))
+        self.assertTrue(numpy.any(y0.number != y1.number))
+        self.assertTrue(numpy.any(z0.number != z1.number))
+        self.assertTrue(numpy.any(vx0.number != vx1.number))
+        self.assertTrue(numpy.any(vy0.number != vy1.number))
+        self.assertTrue(numpy.any(vz0.number != vz1.number))
+
+        instance.stop()
+
+    def test_ph4_test_particle_evolution(self):
+        """
+        Test for massless test particles in ph4.
+
+        The reference was generated with an identical script at commit
+        ``bef47e2054ae53ebe3b07a15fa66ea08c84704b2`` ("Include test particle
+        calculations in Ph4", #1161), the first working version of
+        ph4 with test-particle support. A match within tolerance ensures
+        that later changes to ph4 do not alter how test particles are
+        integrated: they must still feel the force of the massive particle
+        without exerting any force themselves.
+        """
+        particles = datamodel.Particles()
+
+        number_of_particles = 10
+        plummer = new_plummer_model(
+            number_of_particles, random=numpy.random.RandomState(42)
+        )
+        # make plummer particles into test particles
+        plummer.mass = 0 | nbody_system.mass
+        plummer.name = 'test particle'
+        plummer.radius = 0.01 | nbody_system.length
+
+        central_p = datamodel.Particle()
+        central_p.name = 'massive particle'
+        central_p.mass = 10 | nbody_system.mass
+        central_p.position = [0,0,0] | nbody_system.length
+        central_p.velocity = [0,0,0] | nbody_system.speed
+        central_p.radius = 0.1 | nbody_system.length
+
+        particles.add_particle(central_p)
+        particles.add_particles(plummer)
+
+        instance = ph4(redirection='none')
+        assert instance is not None
+        instance.particles.add_particles(particles)
+        instance.commit_particles()
+
+        self.assertEqual(instance.get_number_of_particles(), number_of_particles+1)
+
+        instance.evolve_model(10 | nbody_system.time)
+
+        # ph4 is index 1 based; includes the central particle
+        particle_idxs = numpy.arange(number_of_particles) + 1
+
+        m, x,y,z, vx,vy,vz, r = instance.get_state(particle_idxs)
+        state = {'m':m, 'x':x, 'y':y, 'z':z, 'vx':vx, 'vy':vy, 'vz':vz, 'r':r}
+
+        # these values are computed from an identical script as this test
+        # using the version of amuse and Ph4 from the commit
+        # bef47e2054ae53ebe3b07a15fa66ea08c84704b2
+        # this version represents a known working version of ph4
+        import os
+        ref_path = os.path.join(os.path.dirname(__file__), 'ph4_state_bef47e.npz')
+        with numpy.load(ref_path) as ref:
+            for k in ref.files:
+                cur = state[k].number
+                print(k, "max abs diff:", numpy.abs(cur - ref[k]).max(),
+                        "bitwise equal:", numpy.array_equal(cur, ref[k]))
+                numpy.testing.assert_allclose(
+                    cur, ref[k], rtol=1e-10, atol=1e-12, err_msg=k
+                )
+
+        instance.stop()
