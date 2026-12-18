@@ -3,6 +3,8 @@ AC_CONFIG_MACRO_DIRS([shared/m4])
 
 AC_INIT([amuse-ph4], [1.0])
 
+AMUSE_LOG_ENVVARS()
+
 # Pick up Conda env or virtualenv
 AMUSE_VENV()
 
@@ -24,7 +26,7 @@ AS_IF([test $RANLIB = ":"], [AC_MSG_ERROR([ranlib command not found.])])
 
 # Find AMUSE libraries
 AMUSE_LIB_STOPCOND()
-AMUSE_LIB_SAPPORO_LIGHT()
+AMUSE_LIB_SAPPORO2()
 
 
 # Find external dependencies

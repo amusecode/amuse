@@ -624,7 +624,6 @@ CFLAGS
 CC
 DOWNLOAD
 CURL
-WGET
 RANLIB
 AR
 target_os
@@ -2393,6 +2392,19 @@ ac_compiler_gnu=$ac_cv_c_compiler_gnu
 
 
 
+
+    amuse_le_vars="SHELL CC CXX FC F77 MPICC MPICXX MPIFC CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS OMPI_CC OMPI_CXX OMPI_FC OMPI_CPPFLAGS OMPI_LDFLAGS OMPI_LIBS"
+
+    printf "%s\n" "=== Shell environment ==="
+
+    for amuse_le_var in ${amuse_le_vars}
+    do
+        eval "amuse_le_val=\${$amuse_le_var}"
+        printf "%s\n" "${amuse_le_var}=${amuse_le_val}"
+    done
+    printf "%s\n" "=== End shell environment ==="
+
+
 # Pick up Conda env or virtualenv
 
     if test "x$VIRTUAL_ENV" != x
@@ -2412,7 +2424,6 @@ then :
 
         # Conda does not set FCFLAGS, so we copy from FFLAGS here
         FCFLAGS="$FFLAGS"
-        LDFLAGS="$LDFLAGS -L${CONDA_PREFIX}/lib -Wl,-rpath,${CONDA_PREFIX}/lib"
         # Conda pkg-config includes this already, but in case we have one from
         # the system...
         PKG_CONFIG_PATH="$PKG_CONFIG_PATH:${CONDA_PREFIX}/lib/pkgconfig"
@@ -3743,24 +3754,16 @@ else
 fi
 
 
-    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for a wget or curl to download files with" >&5
-printf %s "checking for a wget or curl to download files with... " >&6; }
-    if test "x$WGET" != "x"
+    { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for a tool to download files with" >&5
+printf %s "checking for a tool to download files with... " >&6; }
+    if test "x$CURL" != "x"
     then
-        # The MESA SDK server rejects wget, this is the official work-around
-        DOWNLOAD="$WGET --progress=bar:force:noscroll --user-agent='' -O -"
+        DOWNLOAD="$CURL -L"
         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
 printf "%s\n" "yes" >&6; }
     else
-        if test "x$CURL" != "x"
-        then
-            DOWNLOAD="$CURL -L"
-            { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
-printf "%s\n" "yes" >&6; }
-        else
-            { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
+        { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
-        fi
     fi
 
 

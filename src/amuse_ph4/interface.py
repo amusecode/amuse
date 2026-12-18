@@ -116,7 +116,7 @@ class ph4Interface(CodeInterface,
         if mode == self.MODE_CPU:
             return 'ph4_worker'
         elif mode == self.MODE_GPU:
-            return 'ph4_sapporo_worker'
+            return 'ph4_sapporo2_worker'
         else:
             return 'ph4_worker'
         
@@ -464,6 +464,13 @@ class ph4Interface(CodeInterface,
         function.result_type = 'int32'
         return function
 
+    @legacy_function
+    def get_nj_max():
+        function = LegacyFunctionSpecification()
+        function.addParameter('nj_max', dtype='int32',
+                              direction=function.OUT)
+        function.result_type = 'int32'
+        return function
 
 class ph4(GravitationalDynamics,GravityFieldCode):
 

@@ -43,6 +43,17 @@ check_sapporo_light() {
 }
 
 
+# Check Sapporo2
+#
+check_sapporo2() {
+    if ! is_subset "sapporo2" "${ENABLED_PACKAGES}" ; then
+        printf '%s\n' 'Sapporo2 cannot be installed because tools or dependencies are missing.'
+        printf '%s\n' 'Please run ./setup and follow the instructions to enable it.'
+        exit 1
+    fi
+}
+
+
 # Check whether a package can be installed and error out if not
 #
 check_package() {
@@ -83,8 +94,17 @@ install_framework() {
             fi
         done
         if [ -n "${to_install}" ] ; then
-            conda install -y ${to_install}
+            conda install -c conda-forge --override-channels -y ${to_install}
         fi
+    fi
+
+    # On macos, pip will install an mpi4py wheel by default that uses a binary
+    # distribution of openmpi or mpich that's been put on PyPI(!), but doesn't seem to
+    # get installed by default and anyway isn't the version our workers will use. So we
+    # pre-install it here explicitly from source, so that it'll link to the MPI from the
+    # environment.
+    if [ "a${ENV_TYPE}" = "avirtualenv" ] ; then
+        pip install --no-binary mpi4py mpi4py
     fi
 
     ec_file="$(exit_code_file install amuse-framework)"
@@ -130,6 +150,29 @@ install_sapporo_light() {
 }
 
 
+# Install Sapporo2
+#
+install_sapporo2() {
+    check_sapporo2
+
+    announce_activity install sapporo2
+
+    ${GMAKE} -C lib/sapporo_2 distclean
+
+    ec_file="$(exit_code_file install sapporo2)"
+    log_file="$(log_file install sapporo2)"
+
+    (${GMAKE} -C lib install-sapporo2 ; echo $? >"${ec_file}") 2>&1 | tee "${log_file}"
+
+    result=$(cat "${ec_file}")
+    if [ "a${result}" = "a0" ] ; then
+        INSTALLED_PACKAGES="${INSTALLED_PACKAGES} sapporo2"
+    fi
+
+    handle_result "${result}" install sapporo2 "${log_file}"
+}
+
+
 # Install the AMUSE framework in develop mode
 #
 develop_framework() {
@@ -137,6 +180,30 @@ develop_framework() {
     support/shared/uninstall.sh amuse-framework
 
     announce_activity develop amuse-framework
+
+    # if we're in a conda env, install the dependencies using conda first rather than
+    # leaving it to pip.
+    if [ "a${ENV_TYPE}" = "aconda" ] ; then
+        to_install=''
+        for name_ver in ${FRAMEWORK_CONDA_DEPS}  ; do
+            name=$(echo "${name_ver}" | sed -e "s/'\([a-zA-Z0-9_-]*\).*/\1/")
+            if ! is_subset "$name" "${INSTALLED_PACKAGES}" ; then
+                to_install="${to_install} ${name_ver}"
+            fi
+        done
+        if [ -n "${to_install}" ] ; then
+            conda install -c conda-forge --override-channels -y ${to_install}
+        fi
+    fi
+
+    # On macos, pip will install an mpi4py wheel by default that uses a binary
+    # distribution of openmpi or mpich that's been put on PyPI(!), but doesn't seem to
+    # get installed by default and anyway isn't the version our workers will use. So we
+    # pre-install it here explicitly from source, so that it'll link to the MPI from the
+    # environment.
+    if [ "a${ENV_TYPE}" = "avirtualenv" ] ; then
+        pip install --no-binary mpi4py mpi4py
+    fi
 
     ec_file="$(exit_code_file install amuse-framework)"
     log_file="$(log_file install amuse-framework)"
@@ -187,15 +254,27 @@ install_package() {
     check_package "${package}"
 
     if ! is_subset "amuse-framework" "${INSTALLED_PACKAGES}" ; then
+        save_cmd="${cmd}"
         save_package="${package}"
         install_framework
         package="${save_package}"
+        cmd="${save_cmd}"
     fi
 
     if is_subset "${package}" "${NEEDS_SAPPORO_LIGHT}" ; then
         if ! is_subset "sapporo-light" "${INSTALLED_PACKAGES}" ; then
+            save_cmd="${cmd}"
             save_package="${package}"
             install_sapporo_light
+            package="${save_package}"
+            cmd="${save_cmd}"
+        fi
+    fi
+
+    if is_subset "${package}" "${NEEDS_SAPPORO2}" ; then
+        if ! is_subset "sapporo2" "${INSTALLED_PACKAGES}" ; then
+            save_package="${package}"
+            install_sapporo2
             package="${save_package}"
         fi
     fi
@@ -207,9 +286,11 @@ install_package() {
         # If the code is e.g. CUDA-only, then there may not be a base package.
         if is_subset "${base_package}" "${EXTANT_PACKAGES}" ; then
             if ! is_subset "${base_package}" "${INSTALLED_PACKAGES}" ; then
+                save_cmd="${cmd}"
                 save_package="${package}"
                 install_package "${cmd}" "${base_package}" "${brief}"
                 package="${save_package}"
+                cmd="${save_cmd}"
             fi
         fi
     fi
@@ -241,6 +322,14 @@ install_all() {
         if is_subset "sapporo_light" "${ENABLED_PACKAGES}" ; then
             if ! install_sapporo_light ; then
                 FAILED_BUILDS="${FAILED_BUILDS}\nsapporo_light"
+            fi
+        fi
+    fi
+
+    if ! is_subset "sapporo2" "${INSTALLED_PACKAGES}" ; then
+        if is_subset "sapporo2" "${ENABLED_PACKAGES}" ; then
+            if ! install_sapporo2 ; then
+                FAILED_BUILDS="${FAILED_BUILDS}\nsapporo2"
             fi
         fi
     fi
@@ -355,6 +444,30 @@ uninstall_sapporo_light() {
     (${GMAKE} -C lib uninstall-sapporo_light ; echo $? >"${ec_file}") 2>&1 | tee "${log_file}"
 
     handle_result $(cat "$ec_file") uninstall sapporo_light "${log_file}"
+}
+
+
+# Uninstall Sapporo2
+#
+uninstall_sapporo2() {
+    for pkg in ${INSTALLED_PACKAGES} ; do
+        if [ "a${pkg#amuse-}" != "a${pkg}" ] ; then
+            if is_subset "${pkg}" "${NEEDS_SAPPORO2}" ; then
+                save_package="${package}"
+                uninstall_package "${pkg}" brief
+                package="${save_package}"
+            fi
+        fi
+    done
+
+    announce_activity uninstall sapporo2
+
+    ec_file="$(exit_code_file uninstall sapporo2)"
+    log_file="$(log_file uninstall sapporo2)"
+
+    (${GMAKE} -C lib uninstall-sapporo2 ; echo $? >"${ec_file}") 2>&1 | tee "${log_file}"
+
+    handle_result $(cat "$ec_file") uninstall sapporo2 "${log_file}"
 }
 
 

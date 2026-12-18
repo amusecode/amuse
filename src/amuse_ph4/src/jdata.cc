@@ -138,6 +138,7 @@ int jdata::add_particle(real pmass, real pradius,
 			real dt)		// default = -1
 {
     const char *in_function = "jdata::add_particle";
+
     if (DEBUG > 2 && mpi_rank == 0) PRL(in_function);
 
     if (nj >= njbuf) {
@@ -1152,4 +1153,13 @@ real jdata::get_tnext()
     if (!sched) return 0;
     int ndum;
     return sched->get_list(NULL, ndum);
+}
+
+int jdata::get_nj_max()
+{
+#ifdef GPU
+    return g6_get_nj_max_();
+#else
+    return std::numeric_limits<int>::max();
+#endif
 }

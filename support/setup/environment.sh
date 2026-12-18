@@ -30,8 +30,10 @@ detect_environments() {
     fi
 
     if [ "a${CONDA_DEFAULT_ENV}" != "a" ] ; then
-        ENV_TYPE="conda"
-        ENV_NAME="${CONDA_DEFAULT_ENV}"
+        if [ "a${CONDA_DEFAULT_ENV}" != "abase" ] ; then
+            ENV_TYPE="conda"
+            ENV_NAME="${CONDA_DEFAULT_ENV}"
+        fi
     fi
 }
 
@@ -74,6 +76,34 @@ detect_installed_packages() {
         # with a dash because is_installed converts before searching
         INSTALLED_PACKAGES="${INSTALLED_PACKAGES} sapporo-light"
     fi
+
+    if is_subset "sapporo2" "${FEATURES}" ; then
+        INSTALLED_PACKAGES="${INSTALLED_PACKAGES} sapporo2"
+    fi
+}
+
+
+# Determine whether we have a Conda environment with mixed packages
+#
+# Users of Anaconda have the Anaconda channels set by default, and if they then add
+# conda-forge and start installing packages will too often end up with some packages
+# from one source and some from the other. This leads to some very weird errors.
+#
+# This checks whether everything is installed either from conda-forge or by pip, and
+# sets MIXED_CONDA_PACKAGES to a list of packages that are not from conda-forge or pip.
+# If we're not in a conda environment or everything is fine, then MIXED_CONDA_PACKAGES
+# will be an empty string.
+check_mixed_conda_packages() {
+    MIXED_CONDA_PACKAGES=""
+    if [ "a${ENV_TYPE}" = "aconda" ] ; then
+        ALIEN_PACKAGES="$(echo "${CONDA_LIST}" | tr '^' '\n' | grep -v '^#.*\|conda-forge\|pypi' | cut -d ' ' -f 1,4)"
+        if [ "a${ALIEN_PACKAGES}" != "a" ] ; then
+            MIXED_CONDA_PACKAGES=''
+            for p in ${ALIEN_PACKAGES} ; do
+                MIXED_CONDA_PACKAGES="${MIXED_CONDA_PACKAGES} ${p}"
+            done
+        fi
+    fi
 }
 
 
@@ -91,7 +121,7 @@ detect_installed_packages() {
 # DISABLED_PACKAGES_TEXT - adds amuse-framework if features are missing
 #
 check_build_framework() {
-    missing_features=$(filter_out "${FEATURES}" "c c++ fortran python python-dev install mpi")
+    missing_features=$(filter_out "${FEATURES}" "c c++ fortran python python-dev gmake install mpi")
 
     if [ "a${missing_features}" = "a" ] ; then
         installed="$(is_installed amuse-framework)"
@@ -130,6 +160,32 @@ check_build_sapporo_light() {
 }
 
 
+# Determine if we have the required features to build Sapporo2
+#
+# This uses the following variables:
+#
+# FEATURES - from configure
+#
+# This sets the following variables:
+#
+# ENABLED_PACKAGES - adds sapporo2 if all requirements are met
+# ENABLED_PACKAGES_TEXT - adds sapporo2 if all requirements are met
+# DISABLED_PACKAGES - adds sapporo2 if features are missing
+# DISABLED_PACKAGES_TEXT - adds sapporo2 if features are missing
+#
+check_build_sapporo2() {
+    missing_features=$(filter_out "${FEATURES}" "c c++ install cuda")
+    if [ "a${missing_features}" = "a" ] ; then
+        installed="$(is_installed sapporo2)"
+        ENABLED_PACKAGES="${ENABLED_PACKAGES}sapporo2 "
+        ENABLED_PACKAGES_TEXT="${ENABLED_PACKAGES_TEXT}${installed}sapporo2\n"
+    else
+        DISABLED_PACKAGES="${DISABLED_PACKAGES}sapporo2 "
+        DISABLED_PACKAGES_TEXT="${DISABLED_PACKAGES_TEXT}sapporo2 (missing features:${COLOR_RED}${missing_features}${COLOR_END})\n"
+    fi
+}
+
+
 # Check which packages can be built with the available dependencies
 #
 # This uses the following variables:
@@ -145,6 +201,7 @@ check_build_sapporo_light() {
 # DISABLED_PACKAGES_TEXT - adds packages for which features are missing
 # BROKEN_PACKAGES - adds packages that are broken (issue_x dependency)
 # NEEDS_SAPPORO_LIGHT - adds packages that need sapporo_light
+# NEEDS_SAPPORO2 - adds packages that need sapporo2
 #
 find_packages() {
     for code in src/amuse_* ; do
@@ -161,6 +218,10 @@ find_packages() {
 
             if is_subset "sapporo_light" "${deps}" ; then
                 NEEDS_SAPPORO_LIGHT="${NEEDS_SAPPORO_LIGHT} ${package}"
+            fi
+
+            if is_subset "sapporo2" "${deps}" ; then
+                NEEDS_SAPPORO2="${NEEDS_SAPPORO2} ${package}"
             fi
 
             EXTANT_PACKAGES="${EXTANT_PACKAGES} ${package}"
@@ -183,8 +244,8 @@ find_packages() {
 # Analyse the environment and set variables
 #
 # This checks if we have an environment and if pip and wheel are available, detects
-# installed packages, checks whether we can build the framework and sapporo_light and
-# then finds which other packages can be installed.
+# installed packages, checks whether we can build the framework, sapporo_light and
+# sapporo2, and then finds which other packages can be installed.
 #
 # This uses the following variables:
 #
@@ -212,8 +273,10 @@ find_packages() {
 analyse_environment() {
     detect_environments
     detect_installed_packages
+    check_mixed_conda_packages
     check_build_framework
     check_build_sapporo_light
+    check_build_sapporo2
     find_packages
 }
 

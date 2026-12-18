@@ -1,5 +1,7 @@
 AC_CONFIG_MACRO_DIRS([shared/m4])
-AC_INIT([amuse-lib-stopcond], [1.0])
+AC_INIT([amuse-lib-sapporo_light], [1.0])
+
+AMUSE_LOG_ENVVARS()
 
 AMUSE_DETECT_OS()
 
