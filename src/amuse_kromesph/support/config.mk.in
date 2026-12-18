@@ -21,7 +21,3 @@ LIBS = @LIBS@
 # AMUSE framework libraries
 FORSOCKETS_CFLAGS = @FORSOCKETS_CFLAGS@
 FORSOCKETS_LIBS = @FORSOCKETS_LIBS@
-
-
-# External dependencies
-
