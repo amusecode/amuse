@@ -9,11 +9,17 @@ from amuse.units.quantities import new_quantity
 from amuse.units.quantities import zero
 from amuse.units.quantities import stack
 from amuse.support import exceptions
+from amuse.datamodel import indexing
 from amuse.datamodel.base import *
 from amuse.datamodel.memory_storage import *
 import numpy
 
-from amuse.datamodel import indexing
+# TODO centralize HAS_ASTROPY?
+try:
+    from astropy.units import Quantity as AstropyQuantity
+    HAS_ASTROPY = True
+except ImportError:
+    HAS_ASTROPY = False
 
 
 class AbstractGrid(AbstractSet):
@@ -181,6 +187,26 @@ class AbstractGrid(AbstractSet):
             timestamps.append(x.collection_attributes.timestamp)
             timeline.append(getattr(x, attribute))
         return timestamps, timeline
+
+    @classmethod
+    def from_astropy_table(cls, tab):
+        if not HAS_ASTROPY:
+            raise exceptions.AmuseException(
+                'Astropy is not installed, '
+                'cannot convert Astropy table to grid.'
+            )
+            
+        # TODO determine shape from table
+        raise NotImplementedError('dev')
+        grid = cls(len(tab), 2)
+        
+        for colname in tab.colnames:
+            values = tab[colname]
+            if isinstance(values, AstropyQuantity):
+                values = from_astropy(values)
+            setattr(grid, colname, values)
+
+        return grid
 
 
 class BaseGrid(AbstractGrid):

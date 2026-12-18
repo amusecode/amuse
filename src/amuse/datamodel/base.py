@@ -11,6 +11,7 @@ from amuse.units.quantities import Quantity
 from amuse.units.quantities import new_quantity
 from amuse.units.quantities import is_quantity
 from amuse.units.quantities import zero
+from amuse.units.quantities import VectorQuantity
 from amuse.units.quantities import AdaptingVectorQuantity
 from amuse.units.quantities import as_vector_quantity
 
@@ -19,6 +20,12 @@ import numpy.random
 import random
 import inspect
 import warnings
+
+try:
+    from astropy.table import QTable
+    HAS_ASTROPY = True
+except ImportError:
+    HAS_ASTROPY = False
 
 
 class KeyGenerator(object):
@@ -1696,6 +1703,45 @@ class AbstractSet(object):
             return True
         except Exception as ex:
             return False
+    
+    def as_astropy_table(self):
+        """
+        Returns an astropy Table with the particles in this set.
+
+        >>> from amuse.datamodel import Particles
+        >>> particles = Particles(3)
+        >>> particles.mass = [10.0, 20.0, 30.0] | units.kg
+        >>> particles.x = [1.0, 2.0, 3.0] | units.m
+        >>> table = particles.as_astropy_table()
+        >>> print(table)
+                key          mass  x 
+                              kg   m 
+        -------------------- ---- ---
+         1487563302631535391 10.0 1.0
+        11209086085143898594 20.0 2.0
+        11189394543570239149 30.0 3.0
+        """
+        if not HAS_ASTROPY:
+            raise exceptions.AmuseException(
+                "Astropy is not installed, cannot convert to Astropy Table."
+            )
+
+        colnames = self.get_attribute_names_defined_in_store()
+        tab = QTable()
+        if self.key is not Ellipsis: tab.add_column(self.key, name='key')
+        for colname in colnames:
+            values = self.get_all_values_of_attribute_in_store(colname)
+            if isinstance(values, VectorQuantity):
+                values = values.as_astropy_quantity()
+            tab.add_column(values, name=colname)
+        return tab
+
+    @classmethod
+    def from_astropy_table(cls, tab):
+        """
+        Creates a new set from an astropy Table.
+        """
+        raise NotImplementedError()
 
 
 class LinkedArray(numpy.ndarray):
