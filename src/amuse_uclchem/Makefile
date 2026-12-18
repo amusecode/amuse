@@ -8,7 +8,7 @@ support/config.mk:
 	cd support && ./configure
 
 # Downloading the code
-VERSION = 54e445efa2f30cd96e53de8b3cddd37591262392
+VERSION = 479df67c5ee03ec165863f21d08452a27b0e6d81
 
 uclchem.tar.gz:
 	$(DOWNLOAD) https://github.com/uclchem/UCLCHEM/archive/$(VERSION).tar.gz >$@
