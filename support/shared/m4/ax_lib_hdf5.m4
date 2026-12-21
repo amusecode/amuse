@@ -212,7 +212,8 @@ HDF5 support is being disabled (equivalent to --with-hdf5=no).
         dnl
         HDF5_tmp_flags=$(eval $H5CC -showconfig \
             | $GREP 'FLAGS\|Extra libraries:' \
-            | $AWK -F: '{printf("%s "), $[]2}' )
+            | $AWK -F: '{printf("%s "), $[]2}' \
+            | tr ';' ' ')
 
         dnl Find the installation directory and append include/
         HDF5_tmp_inst=$(eval $H5CC -showconfig \
