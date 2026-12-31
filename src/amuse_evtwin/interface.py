@@ -118,9 +118,9 @@ class EVtwinInterface(CodeInterface, LiteratureReferencesMixIn, StellarEvolution
         return self.finalize_stellar_model(age_tag)
     
     def new_particle_method(self, mass=None, pms=False, internal_structure=None, filename=None, age_tag=0):
-        if not filename is None:
+        if filename is not None:
             return self.new_star_from_file(filename)
-        if not internal_structure is None:
+        if internal_structure is not None:
             return self.new_particle_with_internal_structure(internal_structure, age_tag)
         if pms:
             return self.new_prems_star(mass)
@@ -888,3 +888,4 @@ class EVtwin(StellarEvolution, InternalStellarStructure):
 
 
 Evtwin = EVtwin
+
