@@ -17,7 +17,11 @@ class EVtwinInterface(CodeInterface, LiteratureReferencesMixIn, StellarEvolution
     it is more accurate, but also much slower than the analytic fits-based
     SSE legacy code, that has the same origin.
     The work-around for the helium flash is not yet implemented in the AMUSE
-    interface to evtwin. Currently only solar metallicity.
+    interface to evtwin. Currently only solar metallicity. The implementation
+    is intended for low-mass stars and is not validated for initial masses
+    above about 20 MSun. Massive-star runs can stop during ``evolve_for`` with
+    the worker's generic timestep error (``-1002``); use a massive-star code
+    such as MESA or SSE for that regime.
 
         .. [#] ADS:1971MNRAS.151..351E ** (Eggleton, P.P. 1971, MNRAS, 151, 351:
         .. [#] ... "The evolution of low mass stars")
@@ -114,9 +118,9 @@ class EVtwinInterface(CodeInterface, LiteratureReferencesMixIn, StellarEvolution
         return self.finalize_stellar_model(age_tag)
     
     def new_particle_method(self, mass=None, pms=False, internal_structure=None, filename=None, age_tag=0):
-        if not filename is None:
+        if filename is not None:
             return self.new_star_from_file(filename)
-        if not internal_structure is None:
+        if internal_structure is not None:
             return self.new_particle_with_internal_structure(internal_structure, age_tag)
         if pms:
             return self.new_prems_star(mass)

@@ -1099,6 +1099,10 @@ evtwin
 
 Evtwin is based on Peter Eggleton's stellar evolution code, and actually solves the differential equations that apply to the interior of a star. Therefore it is more accurate, but also much slower than the analytic fits-based sse_ and seba_ algorithm explained above.
 Binaries are not yet supported in the AMUSE interface to evtwin, neither is the work-around for the helium flash. Currently only solar metallicity.
+The implementation is intended for low-mass stars and is not validated for
+initial masses above about 20 MSun. Massive-star runs can stop during
+``evolve_for`` with the worker's generic timestep error (``-1002``). Use a
+massive-star code such as MESA or SSE for that regime.
 
 Relevant papers:
 
