@@ -888,4 +888,3 @@ class EVtwin(StellarEvolution, InternalStellarStructure):
 
 
 Evtwin = EVtwin
-
